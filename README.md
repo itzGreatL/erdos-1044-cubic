@@ -1,4 +1,4 @@
-# Erdős #1044 · The fixed cubic case
+# Erdős #1044 · Fixed degrees three and four
 
 **GreatL** (GitHub [@itzGreatL](https://github.com/itzGreatL))
 
@@ -13,6 +13,10 @@ The Lean theorem uses the definitions from Formal Conjectures. Quanyu Tang's
 note proves the unrestricted-degree result and includes an incomplete cubic
 argument in the appendix. See the manuscript for attribution and the proof of
 the cubic result. [Tang's note](https://github.com/QuanyuTang/erdos-problem-1044)
+
+The quartic case has the same minimum property for `z^4-1`. Equality holds precisely for the rotations of that model. See the [Chinese manuscript](QuarticFixed1044.md) and the [Lean proof](QuarticFixed1044.lean).
+
+The [Left to Solve submission materials](LeftToSolve1044/README.md) give a four-step reduction of the general lower bound. The reduction and the first three steps pass the official checker locally. The remaining high-degree step is open.
 
 ## Reproduce the Lean check
 
@@ -34,3 +38,7 @@ The final axiom audit prints
 ```text
 'Cubic1044.fixed_degree_three' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
+
+For the quartic check, stay in the pinned Formal Conjectures checkout after
+the build above and run `zsh ../work/check-quartic.zsh "$PWD" "$(cd .. && pwd)"`.
+The audit lists the same three standard axioms for both quartic theorems.

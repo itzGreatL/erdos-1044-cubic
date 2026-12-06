@@ -620,13 +620,13 @@ theorem twice_horizontal_span {U : Set ℂ} (ho : IsOpen U) (hb : Bornology.IsBo
     (isClosed_frontier.measurableSet.diff hW.measurableSet)]
   exact measure_mono (union_subset inter_subset_left sdiff_subset)
 
-private noncomputable def axisIsometry (m u : ℂ) (hu : ‖u‖ = 1) : ℂ ≃ᵢ ℂ :=
+noncomputable def axisIsometry (m u : ℂ) (hu : ‖u‖ = 1) : ℂ ≃ᵢ ℂ :=
   { toEquiv := (Equiv.mulLeft₀ u (by intro h; simp [h] at hu)).trans (Equiv.addLeft m)
     isometry_toFun := Isometry.of_dist_eq (fun x y => by
       change dist (m + u * x) (m + u * y) = dist x y
       rw [dist_add_left, dist_eq_norm, dist_eq_norm, ← mul_sub, norm_mul, hu, one_mul]) }
 
-private theorem length_frontier_preimage (e : ℂ ≃ᵢ ℂ) (U : Set ℂ) :
+theorem length_frontier_preimage (e : ℂ ≃ᵢ ℂ) (U : Set ℂ) :
     Erdos1041.length (frontier (e ⁻¹' U)) = Erdos1041.length (frontier U) := by
   have hf := e.toHomeomorph.preimage_frontier U
   rw [IsometryEquiv.coe_toHomeomorph] at hf
@@ -751,7 +751,7 @@ private lemma cross_quadrant_bound {U : Set ℂ} (ho : IsOpen U) (hb : Bornology
     _ ≤ _ := measure_mono him
     _ ≤ Erdos1041.length T := by simpa [Erdos1041.length] using hf.hausdorffMeasure_image_le (d := 1) (by norm_num) T
 
-private theorem cross_length {U : Set ℂ} (ho : IsOpen U) (hb : Bornology.IsBounded U)
+theorem cross_length {U : Set ℂ} (ho : IsOpen U) (hb : Bornology.IsBounded U)
     {A B L : ℝ} (hA : 0 < A) (hB : 0 < B) (hL : 0 < L) (hlen : A^2 + B^2 = L^2)
     (hx : ∀ x : ℝ, |x| ≤ A → (x : ℂ) ∈ U)
     (hy : ∀ y : ℝ, |y| ≤ B → (y : ℂ) * Complex.I ∈ U) :
@@ -789,6 +789,55 @@ private theorem cross_length {U : Set ℂ} (ho : IsOpen U) (hb : Bornology.IsBou
     congr 1
     ring
   rw [he]
+  exact hp.trans (measure_mono (union_subset (union_subset inter_subset_left inter_subset_left)
+    (union_subset inter_subset_left inter_subset_left)))
+
+/-- The four arms need not have the same horizontal or vertical half-length. -/
+theorem asymmetric_cross_length {U : Set ℂ} (ho : IsOpen U) (hb : Bornology.IsBounded U)
+    {l r b t : ℝ} (hl : 0 < l) (hr : 0 < r) (hb' : 0 < b) (ht : 0 < t)
+    (hx : ∀ x ∈ Icc (-l) r, (x:ℂ) ∈ U)
+    (hy : ∀ y ∈ Icc (-b) t, (y:ℂ)*Complex.I ∈ U) :
+    ENNReal.ofReal ((Real.sqrt (r^2+t^2)+Real.sqrt (r^2+b^2))+
+      (Real.sqrt (l^2+t^2)+Real.sqrt (l^2+b^2))) ≤ Erdos1041.length (frontier U) := by
+  let T (s t : ℝ) := frontier U ∩ quadrant s t
+  have bound (A B s k : ℝ) (hA : 0 < A) (hB : 0 < B) (hs : s^2 = 1) (hk : k^2 = 1)
+      (ha : ∀ x ∈ Icc 0 A, s*x ∈ Icc (-l) r)
+      (hb₁ : ∀ y ∈ Icc 0 B, k*y ∈ Icc (-b) t) :
+      ENNReal.ofReal (Real.sqrt (A^2+B^2)) ≤ Erdos1041.length (T s k) :=
+    cross_quadrant_bound ho hb hA hB (Real.sqrt_pos.mpr (by positivity))
+      (Real.sq_sqrt (by positivity)).symm hs hk (fun x h => hx _ (ha x h)) (fun y h => hy _ (hb₁ y h))
+  have right (x : ℝ) (h : x ∈ Icc 0 r) : 1*x ∈ Icc (-l) r := by
+    obtain ⟨a,b⟩ := h; constructor <;> linarith
+  have left (x : ℝ) (h : x ∈ Icc 0 l) : (-1)*x ∈ Icc (-l) r := by
+    obtain ⟨a,b⟩ := h; constructor <;> linarith
+  have up (y : ℝ) (h : y ∈ Icc 0 t) : 1*y ∈ Icc (-b) t := by
+    obtain ⟨a,b⟩ := h; constructor <;> linarith
+  have down (y : ℝ) (h : y ∈ Icc 0 b) : (-1)*y ∈ Icc (-b) t := by
+    obtain ⟨a,b⟩ := h; constructor <;> linarith
+  have hm (s t : ℝ) : MeasurableSet (T s t) :=
+    isClosed_frontier.measurableSet.inter (quadrant_open s t).measurableSet
+  have dis (s t v w : ℝ) (h : s = -v ∨ t = -w) : Disjoint (T s t) (T v w) := by
+    apply Set.disjoint_left.mpr
+    intro z hz hw
+    obtain ⟨h1,h2⟩ := hz.2
+    obtain ⟨h3,h4⟩ := hw.2
+    rcases h with rfl | rfl <;> simp_all <;> linarith
+  have hp := add_le_add (add_le_add (bound r t 1 1 hr ht (by norm_num) (by norm_num) right up)
+    (bound r b 1 (-1) hr hb' (by norm_num) (by norm_num) right down))
+    (add_le_add (bound l t (-1) 1 hl ht (by norm_num) (by norm_num) left up)
+      (bound l b (-1) (-1) hl hb' (by norm_num) (by norm_num) left down))
+  unfold Erdos1041.length at hp ⊢
+  rw [← measure_union (dis 1 1 1 (-1) (Or.inr (by norm_num))) (hm _ _),
+    ← measure_union (dis (-1) 1 (-1) (-1) (Or.inr (by norm_num))) (hm _ _)] at hp
+  have hdis : Disjoint (T 1 1 ∪ T 1 (-1)) (T (-1) 1 ∪ T (-1) (-1)) := by
+    simp only [Set.disjoint_union_left, Set.disjoint_union_right]
+    exact ⟨⟨dis _ _ _ _ (Or.inl (by norm_num)), dis _ _ _ _ (Or.inl (by norm_num))⟩,
+      ⟨dis _ _ _ _ (Or.inl (by norm_num)), dis _ _ _ _ (Or.inl (by norm_num))⟩⟩
+  rw [← measure_union hdis ((hm _ _).union (hm _ _))] at hp
+  rw [ENNReal.ofReal_add (add_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))
+    (add_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)),
+    ENNReal.ofReal_add (Real.sqrt_nonneg _) (Real.sqrt_nonneg _),
+    ENNReal.ofReal_add (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)]
   exact hp.trans (measure_mono (union_subset (union_subset inter_subset_left inter_subset_left)
     (union_subset inter_subset_left inter_subset_left)))
 
@@ -1153,7 +1202,7 @@ private lemma chart_arc (b : Bool) {s : ℝ} (hs : |s| = 1) :
 
 /-- The primitive of a speed bound controls all chord distances. Choosing a preimage
 for each value of the primitive factors the curve through a 1-Lipschitz map. -/
-private theorem length_of_speed {f : ℝ → ℂ} {B : ℝ → ℝ}
+theorem length_of_speed {f : ℝ → ℂ} {B : ℝ → ℝ}
     (hc : ContinuousOn f (Icc 0 1)) (hd : DifferentiableOn ℝ f (Ioo 0 1))
     (hB : Continuous B) (hp : ∀ t, 0 ≤ B t)
     (hb : ∀ t ∈ Ioo 0 1, ‖deriv f t‖ ≤ B t) :
